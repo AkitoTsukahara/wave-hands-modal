@@ -27,7 +27,24 @@
     #tones span { font-size:22px; padding:5px; border:2px solid transparent; border-radius:10px }
     :checked + span { border-color:#166049 !important; background:#edf7e4 }
     :focus-visible + span { outline:2px solid blue }
-    pre { padding:20px; background:#192e25; border-radius:16px; color:#def4c4; overflow:auto; line-height:1.6 }
+    .examples { margin-top:24px; background:#192e25; color:#def4c4; border-radius:16px }
+    .toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px; border-bottom:1px solid #40584d }
+    [role=tablist] { display:flex; gap:2px }
+    .toolbar button { border:none; border-radius:8px; color:inherit; background:transparent; font:600 14px system-ui; padding:9px 12px; cursor:pointer }
+    .toolbar button:hover { background:#354d41 }
+    .toolbar button[aria-selected=true] { background:#def4c4; color:#192e25 }
+    .toolbar button:focus-visible { outline:2px solid white; outline-offset:2px }
+    #copy { margin-left:auto; border:1px solid #789486 }
+    #hint { font-size:13px; color:#bbcec4; overflow-wrap:anywhere }
+    [role=tabpanel] { padding:16px 20px 20px }
+    pre { margin:12px 0 0; font-size:14px; overflow:auto; line-height:1.6; tab-size:2 }
+    @media(max-width:560px){
+      [role=tablist] { width:100% }
+      [role=tab] { flex:1 }
+      .toolbar button { padding:8px 6px }
+      [role=tabpanel] { padding:14px }
+      pre { white-space:pre-wrap; overflow-wrap:anywhere }
+    }
     @media(max-width:720px){ section { grid-template-columns:100% } article { min-height:260px } main { margin:24px auto } }
   </style>
 </head>
@@ -46,7 +63,21 @@
         <fieldset><legend>肌の色</legend><div id="tones"></div></fieldset>
       </aside>
     </section>
-    <pre id="code"></pre>
+    <div class="examples">
+      <div class="toolbar">
+        <div role="tablist" aria-label="コード例">
+          <button role="tab" id="html" aria-controls="example" aria-selected="true">HTML</button>
+          <button role="tab" id="vue" aria-controls="example" aria-selected="false" tabindex="-1">Vue</button>
+          <button role="tab" id="react" aria-controls="example" aria-selected="false" tabindex="-1">React</button>
+          <button role="tab" id="svelte" aria-controls="example" aria-selected="false" tabindex="-1">Svelte</button>
+        </div>
+        <button id="copy" aria-live="polite">コードをコピー</button>
+      </div>
+      <div role="tabpanel" id="example" aria-labelledby="html" tabindex="0">
+        <div id="hint"></div>
+        <pre><code id="code"></code></pre>
+      </div>
+    </div>
   </main>
   <script type="module" src="./demo.js"></script>
 </body>

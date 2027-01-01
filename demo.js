@@ -21,15 +21,119 @@ for (const tone of tones) {
   document.querySelector('#tones').append(label)
 }
 
+const packageName = '@akito_tsukahara/wave-hands-modal'
+const examples = {
+  html: {
+    hint: 'index.html · CDN から読み込むためインストール不要',
+    render: props => `<div id="hello"></div>
+<script type="module">
+  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.2.0/dist/vanilla.mjs'
+
+  mountWaveHands(document.querySelector('#hello'), ${props})
+</script>`,
+  },
+  vue: {
+    hint: 'App.vue · Vue 3',
+    render: props => `<script setup>
+  import { WaveHands } from '${packageName}'
+
+  const options = ${props}
+</script>
+
+<template>
+  <WaveHands v-bind="options" />
+</template>`,
+  },
+  react: {
+    hint: 'App.jsx · React 18 / 19',
+    render: props => `import WaveHands from '${packageName}/react'
+
+export default function App() {
+  const options = ${props}
+
+  return <WaveHands {...options} />
+}`,
+  },
+  svelte: {
+    hint: 'App.svelte · Svelte 5',
+    render: props => `<script>
+  import WaveHands from '${packageName}/svelte'
+
+  const options = ${props}
+</script>
+
+<WaveHands {...options} />`,
+  },
+}
+
+const tabs = [...document.querySelectorAll('[role=tab]')]
+const panel = document.querySelector('#example')
+const code = document.querySelector('#code')
+const copy = document.querySelector('#copy')
+let resetCopy
+let options
+
+function showCode() {
+  const id = panel.getAttribute('aria-labelledby')
+  const example = examples[id]
+  document.querySelector('#hint').textContent = example.hint +
+    (id === 'html' ? '' : ' · npm install ' + packageName)
+  // Keep user text inside the JS string, even in an inline script.
+  const message = JSON.stringify(options.message).replaceAll('<', '\\u003c')
+  code.textContent = example.render(`{
+    message: ${message},
+    gesture: "${options.gesture}",
+    skinTone: "${options.skinTone}"
+  }`)
+  clearTimeout(resetCopy)
+  copy.textContent = 'コードをコピー'
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.onclick = () => {
+    for (const item of tabs) {
+      item.setAttribute('aria-selected', String(item === tab))
+      item.tabIndex = item === tab ? 0 : -1
+    }
+    panel.setAttribute('aria-labelledby', tab.id)
+    showCode()
+  }
+  tab.onkeydown = event => {
+    const next = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0, End: tabs.length - 1,
+    }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    tabs[next].focus()
+    tabs[next].click()
+  }
+}
+
+copy.onclick = async () => {
+  const snippet = code.textContent
+  try {
+    await navigator.clipboard.writeText(snippet)
+    if (snippet !== code.textContent) return
+    copy.textContent = 'コピーしました'
+  } catch {
+    if (snippet !== code.textContent) return
+    window.getSelection().selectAllChildren(code)
+    copy.textContent = '選択中のコードを手動でコピー'
+  }
+  clearTimeout(resetCopy)
+  resetCopy = setTimeout(() => { copy.textContent = 'コードをコピー' }, 2500)
+}
+
 function update() {
-  const options = {
+  options = {
     message: document.querySelector('#message').value,
     gesture: select.value,
-    skinTone: document.querySelector(':checked[type="radio"]').value,
+    skinTone: document.querySelector('input[name=tone]:checked').value,
   }
   preview.update(options)
-  document.querySelector('#code').textContent =
-    `mountWaveHands(document.querySelector('#hello'), ${JSON.stringify(options, null, 2)})`
+  showCode()
 }
 
 document.querySelector('aside').addEventListener('input', update)
