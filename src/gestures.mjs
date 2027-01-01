@@ -32,32 +32,84 @@ export function hand(gesture, skinTone) {
   return emoji + (modifier || (emoji === '✌' ? '\uFE0F' : ''))
 }
 
-const playing = new WeakMap()
+// Each mounted button owns its listeners, animations and next scheduled play.
+export function bindPlayback(icon, { gesture, trigger, speed, interval }, setActive) {
+  const button = icon.parentElement
+  const doc = icon.ownerDocument
+  const reduced = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)')
+  const rate = Number.isFinite(speed) ? Math.min(2, Math.max(0.5, speed)) : 1
+  const delay = Number.isFinite(interval) ? Math.min(2147483647, Math.max(500, interval)) : 3000
+  let animation
+  let bubble
+  let timer
+  let automatic = false
 
-// The animated span belongs to one button. Ignore repeat clicks until it settles.
-export function play(element, gesture, setActive) {
-  if (playing.get(element)?.playState === 'running') return
-  const action = gesture === 'random'
-    ? gestures[Math.floor(Math.random() * (gestures.length - 1))]
-    : Object.hasOwn(motions, gesture) ? gesture : 'wave'
-  const { frames, duration } = motions[action]
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const animation = element.animate(
-    reduced ? [{ opacity: 0.55 }, { opacity: 1 }] :
-      frames.map(transform => ({ transform, easing: 'ease-in-out' })),
-    reduced ? 400 : duration,
-  )
-  const button = element.parentElement
-  if (!reduced && button.dataset.variant === 'bubble') {
-    button.querySelector('.wh-label').animate(
-      { transform: ['none', 'translateY(-7px)', 'none'] }, 430,
-    )
+  function schedule(wait) {
+    clearTimeout(timer)
+    if (trigger === 'auto' && !doc.hidden && !reduced.matches && !animation) {
+      timer = setTimeout(() => start(true), wait)
+    }
   }
-  playing.set(element, animation)
-  setActive(action)
-  animation.onfinish = animation.oncancel = () => {
-    if (playing.get(element) !== animation) return
-    playing.delete(element)
+
+  function stop() {
+    if (!animation) return
+    animation.onfinish = animation.oncancel = null
+    animation.cancel()
+    bubble?.cancel()
+    animation = bubble = null
+  }
+
+  function finish() {
+    stop()
     setActive(null)
+    schedule(delay)
+  }
+
+  function start(auto) {
+    if (animation || (auto && (doc.hidden || reduced.matches))) return
+    clearTimeout(timer)
+    automatic = auto
+    const action = gesture === 'random'
+      ? gestures[Math.floor(Math.random() * (gestures.length - 1))]
+      : Object.hasOwn(motions, gesture) ? gesture : 'wave'
+    const { frames, duration } = motions[action]
+    animation = icon.animate(
+      reduced.matches ? [{ opacity: 0.55 }, { opacity: 1 }] :
+        frames.map(transform => ({ transform, easing: 'ease-in-out' })),
+      reduced.matches ? 400 : duration / rate,
+    )
+    if (!reduced.matches && button.dataset.variant === 'bubble') {
+      bubble = button.querySelector('.wh-label').animate(
+        { transform: ['none', 'translateY(-7px)', 'none'] }, 430 / rate,
+      )
+    }
+    animation.onfinish = animation.oncancel = finish
+    setActive(action, auto)
+  }
+
+  function manual() { start(false) }
+  function hover(event) {
+    if (event.pointerType !== 'touch') manual()
+  }
+  function sync() {
+    if (automatic && animation && (doc.hidden || reduced.matches)) finish()
+    schedule(0)
+  }
+
+  setActive(null)
+  button.addEventListener('click', manual)
+  if (trigger === 'hover') button.addEventListener('pointerenter', hover)
+  if (trigger === 'auto') {
+    doc.addEventListener('visibilitychange', sync)
+    reduced.addEventListener('change', sync)
+    sync()
+  }
+  return () => {
+    clearTimeout(timer)
+    stop()
+    button.removeEventListener('click', manual)
+    button.removeEventListener('pointerenter', hover)
+    doc.removeEventListener('visibilitychange', sync)
+    reduced.removeEventListener('change', sync)
   }
 }

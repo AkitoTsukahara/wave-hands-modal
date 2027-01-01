@@ -1,8 +1,8 @@
 # wave-hands-modal 👋
 
-クリック、タップ、Enter、Space で手を振る小さなボタンです。Vue 3、React 18 / 19、Svelte 5、素の HTML で使えます。CSS の読み込みは不要です。
+クリック、ホバー、自動再生で手を振る小さなボタンです。Vue 3、React 18 / 19、Svelte 5、素の HTML で使えます。CSS の読み込みは不要です。
 
-[デモでデザイン、配色、サイズ、ジェスチャーを試す](https://akitotsukahara.github.io/wave-hands-modal/)
+[デモでデザインや再生方法を試す](https://akitotsukahara.github.io/wave-hands-modal/)
 
 ```sh
 npm install @akito_tsukahara/wave-hands-modal
@@ -19,12 +19,25 @@ npm install @akito_tsukahara/wave-hands-modal
 | `color` | デザインごとの文字色 | `#RRGGBB` または `#RGB` |
 | `size` | `100` | ボタン全体の倍率をパーセント単位の数値で指定（75〜150） |
 | `message` | `Hello there!` | ボタンのテキスト。空文字で絵文字のみ |
+| `trigger` | `click` | `click` クリック、`hover` ホバー、`auto` 自動再生 |
+| `speed` | `1` | アニメーションの速度（0.5〜2 倍） |
+| `interval` | `3000` | 自動再生で次の動きまで待つ時間（ミリ秒、最短 500） |
 | `gesture` | `wave` | `wave` 通常、`quick` 速め、`bounce` 弾む、`high-five` ハイタッチ、`peace` ピース、`random` 毎回抽選 |
 | `skinTone` | `default` | `default` 👋、`light` 👋🏻、`medium-light` 👋🏼、`medium` 👋🏽、`medium-dark` 👋🏾、`dark` 👋🏿 |
 
 `skinTone` の `light` から `dark` までの5つの設定値は、[Unicode の公式一覧にある肌の色の英語表記](https://www.unicode.org/emoji/charts/full-emoji-modifiers.html)に準拠しています。このライブラリでは、`default` を指定すると[肌の色の修飾子](https://www.unicode.org/reports/tr51/#Diversity)を付けずに絵文字（👋）を表示します。
 
 再生中の追加クリックは無視します。端末で「視差効果を減らす」などの設定が有効な場合は、短いフェードに切り替わります。絵文字の見た目は端末によって異なります。
+
+## アニメーション（0.5.0 以降）
+
+どの再生方法でも、クリック、タップ、Enter、Space で再生できます。
+
+- `hover` はマウスなどのポインターがボタンに入ったときにも1回再生します。
+- `auto` は表示時に再生を開始し、動きが終わってから `interval` ミリ秒後に次の再生を始めます。タブが非表示の間や端末で動きを減らす設定が有効な間は、自動再生を停止します。
+- `speed` は動きの速さだけを変えます。例えば `gesture: 'wave'`、`speed: 2`、`interval: 3000`、`trigger: 'auto'` なら、1秒間手を振って3秒待つ動きを繰り返します。
+
+デモでは自動再生の待ち時間を 0.5〜10 秒で試せます。「プレビューを停止」を押してもコピーするコードの設定は変わりません。
 
 ## デザイン
 
@@ -35,7 +48,7 @@ npm install @akito_tsukahara/wave-hands-modal
 | `default` | 従来のシンプルなテキストと絵文字 |
 | `bubble` | 手の上に吹き出しを表示。クリックすると吹き出しも弾みます |
 | `pop` | 押すと沈む立体的なボタン |
-| `reaction` | ボタンごとに再生回数を 0 からカウント。再生中の連打は数えず、再読み込みや再マウントでリセットします |
+| `reaction` | ボタンごとに手動操作（ホバーを含む）の再生回数を 0 からカウント。自動再生は含みません。再生中の連打は数えず、再読み込みや再マウントでリセットします |
 | `sticker` | 縁取りのあるステッカー。短いメッセージに向いています |
 | `floating` | 丸いボタン。ホバー、キーボードフォーカス、再生中にメッセージを上に表示します。配置は親要素の CSS で指定できます |
 
@@ -62,7 +75,7 @@ createApp(App).use(WaveHandsPlugin).mount('#app')
 ```vue
 <template>
   <wave-hands variant="bubble" background-color="#ffe1f2" color="#69265a" :size="120"
-    message="こんにちは！" gesture="quick" skin-tone="light" />
+    message="こんにちは！" gesture="quick" trigger="hover" :speed="1.5" skin-tone="light" />
 </template>
 ```
 
@@ -75,7 +88,7 @@ import WaveHands from '@akito_tsukahara/wave-hands-modal/react'
 
 export default function App() {
   return <WaveHands variant="pop" backgroundColor="#ffda83" color="#402310" size={110}
-    message="やった！" gesture="high-five" skinTone="medium" />
+    message="やった！" gesture="high-five" trigger="hover" speed={1.2} skinTone="medium" />
 }
 ```
 
@@ -87,7 +100,7 @@ export default function App() {
 </script>
 
 <WaveHands variant="sticker" backgroundColor="#bde4ff" color="#152d45" size={90}
-  gesture="random" skinTone="dark" />
+  gesture="random" trigger="auto" interval={4000} skinTone="dark" />
 ```
 
 ## HTML
@@ -106,6 +119,9 @@ export default function App() {
     size: 125,
     message: 'Hi!',
     gesture: 'bounce',
+    trigger: 'auto',
+    speed: 1.5,
+    interval: 3000,
     skinTone: 'medium-dark',
   })
 

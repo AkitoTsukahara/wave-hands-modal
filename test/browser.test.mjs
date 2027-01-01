@@ -82,7 +82,30 @@ test('browser entry points', async t => {
   assert.equal(await icon.evaluate(el => el.getAnimations()[0].effect.getTiming().duration), 400)
   await page.waitForFunction(() => document.querySelector('#html .wh-icon').textContent === '👋🏽', null, {timeout:2000})
   assert.equal(await page.locator('#html').textContent(), '<b>👋🏽')
-  await page.evaluate(() => window.widget.destroy())
+  await page.evaluate(() => window.widget.update({
+    trigger: 'auto', gesture: 'quick', speed: 2, interval: 500, variant: 'reaction',
+  }))
+  await page.waitForTimeout(100)
+  assert.equal(await icon.evaluate(el => el.getAnimations().length), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const active = '#html button[data-active]'
+  await page.waitForSelector(active, { timeout: 2000 })
+  assert.equal(await icon.evaluate(el => el.getAnimations()[0].effect.getTiming().duration), 360)
+  await page.waitForSelector(active, { state: 'detached', timeout: 2000 })
+  await page.waitForSelector(active, { timeout: 2000 })
+  assert.equal(await page.textContent('#html .wh-count'), '0')
+  await page.evaluate(() => window.widget.update({ trigger: 'click', speed: 0.5, variant: 'bubble' }))
+  assert.deepEqual(await page.locator('#html button').evaluate(b => {
+    b.click()
+    return b.getAnimations({ subtree: true }).map(a => a.effect.getTiming().duration).sort((a,b) => a-b)
+  }), [860, 1440])
+  await page.evaluate(() => {
+    window.widget.update({ trigger: 'auto' })
+    window.detachedIcon = document.querySelector('#html .wh-icon')
+    window.widget.destroy()
+  })
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => window.detachedIcon.getAnimations().length), 0)
   assert.equal(await page.locator('#html button').count(), 0)
   assert.deepEqual(errors, [])
 })

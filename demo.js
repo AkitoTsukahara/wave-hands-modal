@@ -30,7 +30,7 @@ const examples = {
     hint: 'index.html · CDN から読み込むためインストール不要',
     render: props => `<div id="hello"></div>
 <script type="module">
-  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.4.0/dist/vanilla.mjs'
+  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.5.0/dist/vanilla.mjs'
 
   mountWaveHands(document.querySelector('#hello'), ${props})
 </script>`,
@@ -168,6 +168,29 @@ document.querySelector('#reset').onclick = () => {
   update()
 }
 
+const trigger = document.querySelector('#trigger')
+const speed = document.querySelector('#speed')
+const interval = document.querySelector('#interval')
+const pause = document.querySelector('#pause')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let paused = false
+
+function updatePlayback() {
+  const auto = trigger.value === 'auto'
+  document.querySelector('#wait').hidden = !auto
+  pause.hidden = !auto || reduced.matches
+  pause.textContent = paused ? 'プレビューを再開' : 'プレビューを停止'
+  document.querySelector('output[for=speed]').value = speed.value + '倍'
+  document.querySelector('output[for=interval]').value = interval.valueAsNumber / 1000 + '秒'
+  const hints = {
+    click: '手をクリックしてみよう',
+    hover: '手にカーソルを合わせるか、タップしてみよう',
+    auto: reduced.matches ? '端末の設定により自動再生はオフです' :
+      paused ? 'プレビューを停止中' : '自動再生中',
+  }
+  document.querySelector('#playHint').textContent = hints[trigger.value]
+}
+
 function update() {
   const saved = custom.get(design.value) ?? {}
   saved.size = size.valueAsNumber
@@ -178,16 +201,20 @@ function update() {
     saved[name] = value && value !== defaults[design.value][name] ? value : undefined
   }
   custom.set(design.value, saved)
-  document.querySelector('output').value = saved.size + '%'
+  document.querySelector('output[for=size]').value = saved.size + '%'
 
   options = {
     variant: design.value,
     message: document.querySelector('#message').value,
     gesture: select.value,
+    trigger: trigger.value,
+    speed: speed.valueAsNumber,
+    interval: trigger.value === 'auto' ? interval.valueAsNumber : undefined,
     skinTone: document.querySelector('input[name=tone]:checked').value,
     ...saved,
   }
-  preview.update(options)
+  updatePlayback()
+  preview.update(paused ? { ...options, trigger: 'click' } : options)
   if (options.variant === 'floating') {
     const label = document.querySelector('#preview .wh-label')
     const space = label.getBoundingClientRect().height + 24 * saved.size / 100
@@ -196,6 +223,13 @@ function update() {
   showCode()
 }
 
+trigger.oninput = () => { paused = false }
+pause.onclick = () => {
+  paused = !paused
+  update()
+}
+reduced.addEventListener('change', updatePlayback)
+document.querySelector('.playback').addEventListener('input', update)
 document.querySelector('aside').addEventListener('input', update)
 restore()
 update()

@@ -40,7 +40,13 @@
     .swatch input::-webkit-color-swatch-wrapper { padding:0 }
     .swatch input::-webkit-color-swatch { border:1px solid #0002; border-radius:6px }
     .swatch input:invalid { color:#ad2318 }
-    #size { padding:0; accent-color:#166049; cursor:pointer; height:24px; margin:0 }
+    .stage { display:grid; grid-template-rows:1fr auto; min-width:0 }
+    .playback { display:grid; gap:14px; padding:24px 28px; background:#f5faef; border-top:1px solid #dae0d4 }
+    .playback [hidden] { display:none }
+    #trigger { min-width:0 }
+    #pause { color:#166049; background:none; border:1px solid #aac5ae; border-radius:8px; font:inherit; font-size:13px; padding:6px 10px; cursor:pointer }
+    article { min-height:290px }
+    input[type=range] { padding:0; accent-color:#166049; cursor:pointer; height:24px; margin:0 }
     output { font-variant-numeric:tabular-nums; color:#166049 }
     .examples { margin-top:24px; background:#192e25; color:#def4c4; border-radius:16px }
     .toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px; border-bottom:1px solid #40584d }
@@ -73,10 +79,31 @@
     <header><strong>Wave Hands Modal</strong><a href="https://github.com/AkitoTsukahara/wave-hands-modal">GitHub ↗</a></header>
     <h1>Playground</h1>
     <section>
-      <article>
-        <div id="preview"></div>
-        <small>手をクリックしてみよう</small>
-      </article>
+      <div class="stage">
+        <article>
+          <div id="preview"></div>
+          <small id="playHint">手をクリックしてみよう</small>
+        </article>
+        <div class="playback">
+          <div class="line">
+            <strong>アニメーション</strong>
+            <button type="button" id="pause" hidden>プレビューを停止</button>
+          </div>
+          <label>再生方法
+            <select id="trigger">
+              <option value="click">クリック</option>
+              <option value="hover">ホバー</option>
+              <option value="auto">自動再生</option>
+            </select>
+          </label>
+          <label><span class="line">再生速度<output for="speed">1倍</output></span>
+            <input type="range" min="0.5" max="2" step="0.1" value="1" id="speed">
+          </label>
+          <label id="wait" hidden><span class="line">次の再生までの待ち時間<output for="interval">3秒</output></span>
+            <input type="range" min="500" max="10000" step="500" value="3000" id="interval">
+          </label>
+        </div>
+      </div>
       <aside>
         <label>デザイン<select id="variant"></select></label>
         <label>メッセージ<input id="message" value="Hello there!" maxlength="32"></label>

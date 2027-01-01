@@ -41,6 +41,18 @@ test('copy and run all four playground examples', async t => {
   await page.fill('#message', message)
   await page.selectOption('#gesture', 'high-five')
   await page.click('input[value="medium-dark"]')
+  await page.selectOption('#trigger', 'auto')
+  await page.press('#speed', 'End')
+  await page.press('#interval', 'Home')
+  await page.waitForSelector('#preview [data-active]', { timeout: 2000 })
+  assert.match(await page.textContent('#code'), /interval: 500/)
+  await page.click('#pause')
+  assert.equal(await page.locator('#preview button').getAttribute('data-active'), null)
+  assert.match(await page.textContent('#code'), /trigger: "auto"/)
+  await page.click('#pause')
+  await page.waitForSelector('#preview [data-active]', { timeout: 2000 })
+  await page.selectOption('#trigger', 'hover')
+  assert.ok(await page.locator('#interval').isHidden())
   await page.locator('#html').focus()
   const snippets = {}
   for (const name of ['html', 'vue', 'react', 'svelte']) {
@@ -99,7 +111,9 @@ test('copy and run all four playground examples', async t => {
       return [style.color, style.backgroundColor, style.zoom]
     }), ['rgb(51, 34, 68)', 'rgb(255, 221, 238)', '1.5'])
     assert.equal(await button.evaluate(b => getComputedStyle(b).borderRadius), '99px')
-    await button.press('Enter')
+    await button.hover()
+    assert.equal(await button.locator('.wh-icon').evaluate(icon =>
+      icon.getAnimations()[0].effect.getTiming().duration), 400)
     await button.press('Enter')
     assert.equal(await button.locator('.wh-count').textContent(), '1')
   }

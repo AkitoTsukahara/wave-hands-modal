@@ -1,4 +1,4 @@
-import { hand, play } from './gestures.mjs'
+import { bindPlayback, hand } from './gestures.mjs'
 import { appearance, mountStyles, variantName } from './variants.mjs'
 export { gestures } from './gestures.mjs'
 export { variants } from './variants.mjs'
@@ -19,17 +19,21 @@ export function mountWaveHands(target, options = {}) {
   button.append(message, icon)
   let settings = { message: 'Hello there!' }
 
-  function render(action) {
+  let unbind
+  let destroyed = false
+
+  function render(action, auto) {
     if (action) button.dataset.active = action
     else delete button.dataset.active
-    if (action && settings.variant === 'reaction') {
+    if (action && !auto && settings.variant === 'reaction') {
       counter.textContent = String(Number(counter.textContent) + 1)
     }
     icon.textContent = hand(action ?? settings.gesture, settings.skinTone)
   }
 
   function update(next) {
-    button.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
+    if (destroyed) return
+    unbind?.()
     settings = { ...settings, ...next }
     for (const [name, value] of Object.entries(appearance(settings))) {
       button.style.setProperty(name, value ?? '')
@@ -39,18 +43,17 @@ export function mountWaveHands(target, options = {}) {
     else counter.remove()
     message.textContent = settings.message
     button.setAttribute('aria-label', settings.message || 'Wave')
-    render()
+    unbind = bindPlayback(icon, settings, render)
   }
 
-  button.onclick = () => play(icon, settings.gesture, render)
   update(options)
   target.append(button)
   mountStyles(button)
   return {
     update,
     destroy() {
-      button.onclick = null
-      button.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
+      destroyed = true
+      unbind()
       button.remove()
     },
   }

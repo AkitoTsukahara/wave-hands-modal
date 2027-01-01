@@ -1,5 +1,5 @@
-import { defineComponent, h, ref } from 'vue'
-import { hand, play } from './gestures.mjs'
+import { defineComponent, h, ref, watchPostEffect } from 'vue'
+import { bindPlayback, hand } from './gestures.mjs'
 import { appearance, mountStyles, variantName } from './variants.mjs'
 
 export const WaveHands = defineComponent({
@@ -7,6 +7,9 @@ export const WaveHands = defineComponent({
   props: {
     message: { type: String, default: 'Hello there!' },
     gesture: String,
+    trigger: String,
+    speed: Number,
+    interval: Number,
     skinTone: String,
     variant: String,
     color: String,
@@ -17,16 +20,17 @@ export const WaveHands = defineComponent({
     const active = ref(null)
     const count = ref(0)
     const icon = ref(null)
-    function click() {
-      play(icon.value, props.gesture, action => {
-        if (action && props.variant === 'reaction') count.value++
+    watchPostEffect(onCleanup => {
+      if (!icon.value) return
+      onCleanup(bindPlayback(icon.value, props, (action, auto) => {
+        if (action && !auto && props.variant === 'reaction') count.value++
         active.value = action
-      })
-    }
+      }))
+    })
     return () => h('button', {
       type: 'button', class: 'message wh', ref: mountStyles, style: appearance(props),
       'data-variant': variantName(props.variant), 'data-active': active.value,
-      'aria-label': props.message || 'Wave', onClick: click,
+      'aria-label': props.message || 'Wave',
     }, [
       h('span', { class: 'wh-label' }, props.message),
       h('span', { class: 'hand wh-icon', ref: icon, 'aria-hidden': true },
