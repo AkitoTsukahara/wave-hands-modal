@@ -2,7 +2,7 @@
 
 クリック、タップ、Enter、Space で手を振る小さなボタンです。Vue 3、React 18 / 19、Svelte 5、素の HTML で使えます。CSS の読み込みは不要です。
 
-[デモでジェスチャーと肌の色を試す](https://akitotsukahara.github.io/wave-hands-modal/)
+[デモでデザイン、ジェスチャー、肌の色を試す](https://akitotsukahara.github.io/wave-hands-modal/)
 
 ```sh
 npm install @akito_tsukahara/wave-hands-modal
@@ -14,6 +14,7 @@ npm install @akito_tsukahara/wave-hands-modal
 
 | 名前 | 既定値 | 設定 |
 | --- | --- | --- |
+| `variant` | `default` | ボタンのデザイン（0.3.0 以降） |
 | `message` | `Hello there!` | ボタンのテキスト。空文字で絵文字のみ |
 | `gesture` | `wave` | `wave` 通常、`quick` 速め、`bounce` 弾む、`high-five` ハイタッチ、`peace` ピース、`random` 毎回抽選 |
 | `skinTone` | `default` | `default` 👋、`light` 👋🏻、`medium-light` 👋🏼、`medium` 👋🏽、`medium-dark` 👋🏾、`dark` 👋🏿 |
@@ -21,6 +22,19 @@ npm install @akito_tsukahara/wave-hands-modal
 `skinTone` の `light` から `dark` までの5つの設定値は、[Unicode の公式一覧にある肌の色の英語表記](https://www.unicode.org/emoji/charts/full-emoji-modifiers.html)に準拠しています。このライブラリでは、`default` を指定すると[肌の色の修飾子](https://www.unicode.org/reports/tr51/#Diversity)を付けずに絵文字（👋）を表示します。
 
 再生中の追加クリックは無視します。端末で「視差効果を減らす」などの設定が有効な場合は、短いフェードに切り替わります。絵文字の見た目は端末によって異なります。
+
+## デザイン
+
+`variant` と `gesture` は自由に組み合わせられます。
+
+| `variant` | 表示と動作 |
+| --- | --- |
+| `default` | 従来のシンプルなテキストと絵文字 |
+| `bubble` | 手の上に吹き出しを表示。クリックすると吹き出しも弾みます |
+| `pop` | 押すと沈む立体的なボタン |
+| `reaction` | ボタンごとに再生回数を 0 からカウント。再生中の連打は数えず、再読み込みや再マウントでリセットします |
+| `sticker` | 縁取りのあるステッカー。短いメッセージに向いています |
+| `floating` | 丸いボタン。ホバー、キーボードフォーカス、再生中にメッセージを上に表示します。配置は親要素の CSS で指定できます |
 
 ## Vue 3
 
@@ -36,7 +50,7 @@ createApp(App).use(WaveHandsPlugin).mount('#app')
 
 ```vue
 <template>
-  <wave-hands message="こんにちは！" gesture="quick" skin-tone="light" />
+  <wave-hands variant="bubble" message="こんにちは！" gesture="quick" skin-tone="light" />
 </template>
 ```
 
@@ -48,7 +62,7 @@ createApp(App).use(WaveHandsPlugin).mount('#app')
 import WaveHands from '@akito_tsukahara/wave-hands-modal/react'
 
 export default function App() {
-  return <WaveHands message="やった！" gesture="high-five" skinTone="medium" />
+  return <WaveHands variant="pop" message="やった！" gesture="high-five" skinTone="medium" />
 }
 ```
 
@@ -59,7 +73,7 @@ export default function App() {
   import WaveHands from '@akito_tsukahara/wave-hands-modal/svelte'
 </script>
 
-<WaveHands gesture="random" skinTone="dark" />
+<WaveHands variant="sticker" gesture="random" skinTone="dark" />
 ```
 
 ## HTML
@@ -72,6 +86,7 @@ export default function App() {
   import { mountWaveHands } from './vanilla.mjs'
 
   const widget = mountWaveHands(document.querySelector('#hello'), {
+    variant: 'reaction',
     message: 'Hi!',
     gesture: 'bounce',
     skinTone: 'medium-dark',

@@ -16,6 +16,14 @@ test('copy and run all four playground examples', async t => {
   const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] })
   await page.goto(server.resolvedUrls.local[0])
   const message = '"Hi" </script> & {name} 👋'
+  for (const variant of ['default', 'bubble', 'pop', 'sticker', 'floating', 'reaction']) {
+    await page.selectOption('#variant', variant)
+    const preview = page.locator('#preview button')
+    assert.equal(await preview.getAttribute('data-variant'), variant)
+    await preview.press('Enter')
+    assert.equal(await preview.getAttribute('data-active'), 'wave')
+    if (variant === 'floating') assert.ok(await preview.locator('.wh-label').isVisible())
+  }
   await page.fill('#message', message)
   await page.selectOption('#gesture', 'high-five')
   await page.click('input[value="medium-dark"]')
@@ -71,6 +79,10 @@ test('copy and run all four playground examples', async t => {
   await output.addScriptTag({ content: bundle.outputFiles[0].text })
   await output.waitForFunction(() => document.querySelectorAll('button').length === 4, null, { timeout: 3000 })
   for (const button of await output.locator('button').all()) {
-    assert.equal(await button.textContent(), message + '✋🏾')
+    assert.equal(await button.textContent(), message + '✋🏾0')
+    assert.equal(await button.evaluate(b => getComputedStyle(b).borderRadius), '99px')
+    await button.press('Enter')
+    await button.press('Enter')
+    assert.equal(await button.locator('.wh-count').textContent(), '1')
   }
 })

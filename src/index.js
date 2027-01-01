@@ -1,5 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
-import { buttonStyle, hand, handStyle, play } from './gestures.mjs'
+import { hand, play } from './gestures.mjs'
+import { mountStyles, variantName } from './variants.mjs'
 
 export const WaveHands = defineComponent({
   name: 'wave-hands',
@@ -7,20 +8,27 @@ export const WaveHands = defineComponent({
     message: { type: String, default: 'Hello there!' },
     gesture: String,
     skinTone: String,
+    variant: String,
   },
   setup(props) {
     const active = ref(null)
+    const count = ref(0)
     const icon = ref(null)
     function click() {
-      play(icon.value, props.gesture, action => { active.value = action })
+      play(icon.value, props.gesture, action => {
+        if (action && props.variant === 'reaction') count.value++
+        active.value = action
+      })
     }
     return () => h('button', {
-      type: 'button', class: 'message', style: buttonStyle,
+      type: 'button', class: 'message wh', ref: mountStyles,
+      'data-variant': variantName(props.variant), 'data-active': active.value,
       'aria-label': props.message || 'Wave', onClick: click,
     }, [
-      props.message,
-      h('span', { class: 'hand', ref: icon, style: handStyle, 'aria-hidden': true },
+      h('span', { class: 'wh-label' }, props.message),
+      h('span', { class: 'hand wh-icon', ref: icon, 'aria-hidden': true },
         hand(active.value ?? props.gesture, props.skinTone)),
+      props.variant === 'reaction' && h('span', { class: 'wh-count', 'aria-live': 'polite' }, count.value),
     ])
   },
 })

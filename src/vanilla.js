@@ -1,25 +1,40 @@
-import { buttonStyle, hand, handStyle, play } from './gestures.mjs'
+import { hand, play } from './gestures.mjs'
+import { mountStyles, variantName } from './variants.mjs'
 export { gestures } from './gestures.mjs'
+export { variants } from './variants.mjs'
 
 export function mountWaveHands(target, options = {}) {
   const button = document.createElement('button')
   button.type = 'button'
-  Object.assign(button.style, buttonStyle)
-  const message = document.createTextNode('')
+  button.className = 'wh'
+  const message = document.createElement('span')
+  message.className = 'wh-label'
   const icon = document.createElement('span')
+  icon.className = 'wh-icon'
   icon.setAttribute('aria-hidden', 'true')
-  Object.assign(icon.style, handStyle)
+  const counter = document.createElement('span')
+  counter.className = 'wh-count'
+  counter.setAttribute('aria-live', 'polite')
+  counter.textContent = '0'
   button.append(message, icon)
   let settings = { message: 'Hello there!' }
 
   function render(action) {
+    if (action) button.dataset.active = action
+    else delete button.dataset.active
+    if (action && settings.variant === 'reaction') {
+      counter.textContent = String(Number(counter.textContent) + 1)
+    }
     icon.textContent = hand(action ?? settings.gesture, settings.skinTone)
   }
 
   function update(next) {
-    icon.getAnimations().forEach(animation => animation.cancel())
+    button.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
     settings = { ...settings, ...next }
-    message.data = settings.message
+    button.dataset.variant = variantName(settings.variant)
+    if (settings.variant === 'reaction') button.append(counter)
+    else counter.remove()
+    message.textContent = settings.message
     button.setAttribute('aria-label', settings.message || 'Wave')
     render()
   }
@@ -27,11 +42,12 @@ export function mountWaveHands(target, options = {}) {
   button.onclick = () => play(icon, settings.gesture, render)
   update(options)
   target.append(button)
+  mountStyles(button)
   return {
     update,
     destroy() {
       button.onclick = null
-      icon.getAnimations().forEach(animation => animation.cancel())
+      button.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
       button.remove()
     },
   }

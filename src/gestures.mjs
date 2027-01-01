@@ -32,14 +32,6 @@ export function hand(gesture, skinTone) {
   return emoji + (modifier || (emoji === '✌' ? '\uFE0F' : ''))
 }
 
-export const buttonStyle = {
-  display: 'inline-flex', alignItems: 'center', gap: '0.25em',
-  background: 'transparent', border: 'none', padding: '0.15em',
-  font: 'inherit', fontSize: '32px', color: 'inherit', cursor: 'pointer',
-}
-
-export const handStyle = { display: 'inline-block', transformOrigin: '50% 80%' }
-
 const playing = new WeakMap()
 
 // The animated span belongs to one button. Ignore repeat clicks until it settles.
@@ -55,6 +47,12 @@ export function play(element, gesture, setActive) {
       frames.map(transform => ({ transform, easing: 'ease-in-out' })),
     reduced ? 400 : duration,
   )
+  const button = element.parentElement
+  if (!reduced && button.dataset.variant === 'bubble') {
+    button.querySelector('.wh-label').animate(
+      { transform: ['none', 'translateY(-7px)', 'none'] }, 430,
+    )
+  }
   playing.set(element, animation)
   setActive(action)
   animation.onfinish = animation.oncancel = () => {

@@ -13,6 +13,6 @@ for (const format of ['esm', 'cjs']) {
     outExtension: { '.js': format === 'esm' ? '.mjs' : '.js' },
   })
 }
-for (const file of ['WaveHands.svelte', 'gestures.mjs']) {
+for (const file of ['WaveHands.svelte', 'gestures.mjs', 'variants.mjs']) {
   await copyFile('src/' + file, 'dist/' + file)
 }

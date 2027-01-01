@@ -1,7 +1,10 @@
-import { gestures, mountWaveHands } from './src/vanilla.js'
+import { gestures, mountWaveHands, variants } from './src/vanilla.js'
 import { hand, tones } from './src/gestures.mjs'
 
 const preview = mountWaveHands(document.querySelector('#preview'))
+const design = document.querySelector('#variant')
+const designs = ['シンプル', '吹き出し', '押しボタン', 'リアクション', 'ステッカー', 'フローティング']
+variants.forEach((value, i) => design.add(new Option(designs[i], value)))
 const select = document.querySelector('#gesture')
 const names = ['手を振る', 'すばやく振る', '弾む', 'ハイタッチ', 'ピース', 'ランダム']
 gestures.forEach((value, i) => select.add(new Option(names[i], value)))
@@ -27,7 +30,7 @@ const examples = {
     hint: 'index.html · CDN から読み込むためインストール不要',
     render: props => `<div id="hello"></div>
 <script type="module">
-  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.2.0/dist/vanilla.mjs'
+  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.3.0/dist/vanilla.mjs'
 
   mountWaveHands(document.querySelector('#hello'), ${props})
 </script>`,
@@ -81,6 +84,7 @@ function showCode() {
   // Keep user text inside the JS string, even in an inline script.
   const message = JSON.stringify(options.message).replaceAll('<', '\\u003c')
   code.textContent = example.render(`{
+    variant: "${options.variant}",
     message: ${message},
     gesture: "${options.gesture}",
     skinTone: "${options.skinTone}"
@@ -128,6 +132,7 @@ copy.onclick = async () => {
 
 function update() {
   options = {
+    variant: design.value,
     message: document.querySelector('#message').value,
     gesture: select.value,
     skinTone: document.querySelector('input[name=tone]:checked').value,

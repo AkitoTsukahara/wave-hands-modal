@@ -12,10 +12,11 @@
     a { color:inherit }
     h1 { font-size:clamp(42px,8vw,72px); letter-spacing:-.065em; margin:32px 0 }
     section { display:grid; grid-template-columns: 1.35fr 1fr; border-radius:24px; overflow:hidden; background:white; border:1px solid #dae0d4 }
-    article { background:radial-gradient(#bfd8a2 1px,transparent 1.5px) 0 0/18px 18px,#def4c4; display:grid; grid-template-rows:1fr auto; text-align:center; padding:32px 16px }
-    #preview { margin:auto; background:white; padding:12px 20px; border:2px solid; border-radius:24px; box-shadow:0 6px #192e25; max-width:100%; overflow-wrap:anywhere }
+    article { min-width:0; grid-template-columns:100%; background:radial-gradient(#bfd8a2 1px,transparent 1.5px) 0 0/18px 18px,#def4c4; display:grid; grid-template-rows:1fr auto; text-align:center; padding:32px 16px }
+    #preview { margin:auto; max-width:100%; min-width:0; padding:14px 0 }
+    #preview:has([data-variant=floating]) { padding:110px 0 14px }
     #preview button { max-width:100% }
-    aside { padding:32px; display:grid; gap:24px }
+    aside { min-width:0; padding:28px; display:grid; gap:18px }
     input,select { width:100%; padding:12px; border-radius:10px; border:1px solid #bac3b8; background:white; font:inherit; color:inherit }
     label,legend { font-weight:600; font-size:14px }
     label { display:grid; gap:8px }
@@ -58,6 +59,7 @@
         <small>手をクリックしてみよう</small>
       </article>
       <aside>
+        <label>デザイン<select id="variant"></select></label>
         <label>メッセージ<input id="message" value="Hello there!" maxlength="32"></label>
         <label>ジェスチャー<select id="gesture"></select></label>
         <fieldset><legend>肌の色</legend><div id="tones"></div></fieldset>

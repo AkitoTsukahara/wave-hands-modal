@@ -76,11 +76,11 @@ test('browser entry points', async t => {
     Math.random = () => 0.99
     window.widget.update({gesture:'random', message:'<b>'})
   })
-  const icon = page.locator('#html span')
+  const icon = page.locator('#html .wh-icon')
   await page.locator('#html button').click()
   assert.equal(await icon.textContent(), '✌🏽')
   assert.equal(await icon.evaluate(el => el.getAnimations()[0].effect.getTiming().duration), 400)
-  await page.waitForFunction(() => document.querySelector('#html span').textContent === '👋🏽', null, {timeout:2000})
+  await page.waitForFunction(() => document.querySelector('#html .wh-icon').textContent === '👋🏽', null, {timeout:2000})
   assert.equal(await page.locator('#html').textContent(), '<b>👋🏽')
   await page.evaluate(() => window.widget.destroy())
   assert.equal(await page.locator('#html button').count(), 0)

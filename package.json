@@ -1,6 +1,6 @@
 {
   "name": "@akito_tsukahara/wave-hands-modal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
   "main": "dist/library.js",
   "module": "dist/library.mjs",
@@ -17,7 +17,10 @@
     "lint": "eslint ."
   },
   "description": "Interactive hand gestures for Vue, React, Svelte and plain HTML",
-  "repository": "github:AkitoTsukahara/wave-hands-modal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AkitoTsukahara/wave-hands-modal.git"
+  },
   "exports": {
     ".": {
       "import": "./dist/library.mjs",
