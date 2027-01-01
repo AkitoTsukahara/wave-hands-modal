@@ -1,8 +1,8 @@
 import { createElement, useRef, useState } from 'react'
 import { hand, play } from './gestures.mjs'
-import { mountStyles, variantName } from './variants.mjs'
+import { appearance, mountStyles, variantName } from './variants.mjs'
 
-export function WaveHands({ message = 'Hello there!', gesture, skinTone, variant }) {
+export function WaveHands({ message = 'Hello there!', gesture, skinTone, variant, color, backgroundColor, size }) {
   const [active, setActive] = useState(null)
   const [count, setCount] = useState(0)
   const icon = useRef(null)
@@ -15,6 +15,7 @@ export function WaveHands({ message = 'Hello there!', gesture, skinTone, variant
   }
   return createElement('button', {
     type: 'button', ref: mountStyles, className: 'wh', 'aria-label': message || 'Wave',
+    style: appearance({ color, backgroundColor, size }),
     'data-variant': variantName(variant), 'data-active': active, onClick: click,
   },
   createElement('span', { className: 'wh-label' }, message),

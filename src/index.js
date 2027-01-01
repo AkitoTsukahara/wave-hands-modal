@@ -1,6 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import { hand, play } from './gestures.mjs'
-import { mountStyles, variantName } from './variants.mjs'
+import { appearance, mountStyles, variantName } from './variants.mjs'
 
 export const WaveHands = defineComponent({
   name: 'wave-hands',
@@ -9,6 +9,9 @@ export const WaveHands = defineComponent({
     gesture: String,
     skinTone: String,
     variant: String,
+    color: String,
+    backgroundColor: String,
+    size: Number,
   },
   setup(props) {
     const active = ref(null)
@@ -21,7 +24,7 @@ export const WaveHands = defineComponent({
       })
     }
     return () => h('button', {
-      type: 'button', class: 'message wh', ref: mountStyles,
+      type: 'button', class: 'message wh', ref: mountStyles, style: appearance(props),
       'data-variant': variantName(props.variant), 'data-active': active.value,
       'aria-label': props.message || 'Wave', onClick: click,
     }, [

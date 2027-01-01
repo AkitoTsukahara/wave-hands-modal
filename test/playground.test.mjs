@@ -20,10 +20,24 @@ test('copy and run all four playground examples', async t => {
     await page.selectOption('#variant', variant)
     const preview = page.locator('#preview button')
     assert.equal(await preview.getAttribute('data-variant'), variant)
+    await page.fill('#colorHex', '#332244')
+    await page.fill('#backgroundColorHex', '#ffddee')
+    await page.press('#size', 'End')
+    assert.equal(await preview.evaluate(el => getComputedStyle(el).zoom), '1.5')
+    const surface = variant === 'bubble' ? preview.locator('.wh-label') : preview
+    assert.equal(await surface.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 221, 238)')
+    assert.equal(await preview.evaluate(el => getComputedStyle(el).color), 'rgb(51, 34, 68)')
     await preview.press('Enter')
     assert.equal(await preview.getAttribute('data-active'), 'wave')
     if (variant === 'floating') assert.ok(await preview.locator('.wh-label').isVisible())
   }
+  await page.selectOption('#variant', 'bubble')
+  assert.equal(await page.inputValue('#size'), '150')
+  await page.click('#reset')
+  assert.equal(await page.inputValue('#size'), '100')
+  assert.equal(await page.locator('#preview .wh-label').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')
+  await page.selectOption('#variant', 'reaction')
+  assert.equal(await page.inputValue('#colorHex'), '#332244')
   await page.fill('#message', message)
   await page.selectOption('#gesture', 'high-five')
   await page.click('input[value="medium-dark"]')
@@ -80,6 +94,10 @@ test('copy and run all four playground examples', async t => {
   await output.waitForFunction(() => document.querySelectorAll('button').length === 4, null, { timeout: 3000 })
   for (const button of await output.locator('button').all()) {
     assert.equal(await button.textContent(), message + '✋🏾0')
+    assert.deepEqual(await button.evaluate(b => {
+      const style = getComputedStyle(b)
+      return [style.color, style.backgroundColor, style.zoom]
+    }), ['rgb(51, 34, 68)', 'rgb(255, 221, 238)', '1.5'])
     assert.equal(await button.evaluate(b => getComputedStyle(b).borderRadius), '99px')
     await button.press('Enter')
     await button.press('Enter')

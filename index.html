@@ -14,7 +14,8 @@
     section { display:grid; grid-template-columns: 1.35fr 1fr; border-radius:24px; overflow:hidden; background:white; border:1px solid #dae0d4 }
     article { min-width:0; grid-template-columns:100%; background:radial-gradient(#bfd8a2 1px,transparent 1.5px) 0 0/18px 18px,#def4c4; display:grid; grid-template-rows:1fr auto; text-align:center; padding:32px 16px }
     #preview { margin:auto; max-width:100%; min-width:0; padding:14px 0 }
-    #preview:has([data-variant=floating]) { padding:110px 0 14px }
+    #preview:has([data-variant=floating]) { padding:var(--tooltip-space,110px) 0 14px }
+    section:has(.custom:focus-within) #preview [data-variant=floating] .wh-label { visibility:visible }
     #preview button { max-width:100% }
     aside { min-width:0; padding:28px; display:grid; gap:18px }
     input,select { width:100%; padding:12px; border-radius:10px; border:1px solid #bac3b8; background:white; font:inherit; color:inherit }
@@ -28,6 +29,19 @@
     #tones span { font-size:22px; padding:5px; border:2px solid transparent; border-radius:10px }
     :checked + span { border-color:#166049 !important; background:#edf7e4 }
     :focus-visible + span { outline:2px solid blue }
+    .custom { display:grid; gap:14px; padding-top:16px; border-top:1px solid #dae0d4 }
+    .line { display:flex; align-items:center; justify-content:space-between; gap:8px }
+    .line strong { font-size:14px }
+    #reset { background:none; border:0; color:#166049; font:inherit; font-size:13px; cursor:pointer; text-decoration:underline; text-underline-offset:3px }
+    .colors { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+    .swatch { margin-top:6px; display:flex; align-items:center; border:1px solid #bac3b8; border-radius:10px; padding:4px; gap:5px }
+    .swatch input { padding:0; border:0; min-width:0; border-radius:5px; font:14px monospace }
+    .swatch input[type=color] { width:34px; height:34px; flex:none; cursor:pointer; background:none }
+    .swatch input::-webkit-color-swatch-wrapper { padding:0 }
+    .swatch input::-webkit-color-swatch { border:1px solid #0002; border-radius:6px }
+    .swatch input:invalid { color:#ad2318 }
+    #size { padding:0; accent-color:#166049; cursor:pointer; height:24px; margin:0 }
+    output { font-variant-numeric:tabular-nums; color:#166049 }
     .examples { margin-top:24px; background:#192e25; color:#def4c4; border-radius:16px }
     .toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px; border-bottom:1px solid #40584d }
     [role=tablist] { display:flex; gap:2px }
@@ -46,6 +60,11 @@
       [role=tabpanel] { padding:14px }
       pre { white-space:pre-wrap; overflow-wrap:anywhere }
     }
+    @media(max-width:375px){
+      aside { padding:18px }
+      #tones { gap:2px }
+      #tones span { padding:4px }
+    }
     @media(max-width:720px){ section { grid-template-columns:100% } article { min-height:260px } main { margin:24px auto } }
   </style>
 </head>
@@ -63,6 +82,28 @@
         <label>メッセージ<input id="message" value="Hello there!" maxlength="32"></label>
         <label>ジェスチャー<select id="gesture"></select></label>
         <fieldset><legend>肌の色</legend><div id="tones"></div></fieldset>
+        <div class="custom">
+          <div class="line"><strong>配色とサイズ</strong><button id="reset" type="button">初期値に戻す</button></div>
+          <div class="colors">
+            <div>
+              <label for="backgroundColor">背景色</label>
+              <div class="swatch">
+                <input type="color" id="backgroundColor">
+                <input id="backgroundColorHex" aria-label="背景色のカラーコード" maxlength="7" placeholder="透明" pattern="#[a-fA-F0-9]{6}">
+              </div>
+            </div>
+            <div>
+              <label for="color">文字色</label>
+              <div class="swatch">
+                <input type="color" id="color">
+                <input id="colorHex" aria-label="文字色のカラーコード" maxlength="7" pattern="#[a-fA-F0-9]{6}">
+              </div>
+            </div>
+          </div>
+          <label><span class="line">サイズ<output for="size">100%</output></span>
+            <input type="range" min="75" max="150" step="5" value="100" id="size">
+          </label>
+        </div>
       </aside>
     </section>
     <div class="examples">

@@ -1,5 +1,5 @@
 import { hand, play } from './gestures.mjs'
-import { mountStyles, variantName } from './variants.mjs'
+import { appearance, mountStyles, variantName } from './variants.mjs'
 export { gestures } from './gestures.mjs'
 export { variants } from './variants.mjs'
 
@@ -31,6 +31,9 @@ export function mountWaveHands(target, options = {}) {
   function update(next) {
     button.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
     settings = { ...settings, ...next }
+    for (const [name, value] of Object.entries(appearance(settings))) {
+      button.style.setProperty(name, value ?? '')
+    }
     button.dataset.variant = variantName(settings.variant)
     if (settings.variant === 'reaction') button.append(counter)
     else counter.remove()

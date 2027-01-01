@@ -30,7 +30,7 @@ const examples = {
     hint: 'index.html · CDN から読み込むためインストール不要',
     render: props => `<div id="hello"></div>
 <script type="module">
-  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.3.0/dist/vanilla.mjs'
+  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.4.0/dist/vanilla.mjs'
 
   mountWaveHands(document.querySelector('#hello'), ${props})
 </script>`,
@@ -82,13 +82,10 @@ function showCode() {
   document.querySelector('#hint').textContent = example.hint +
     (id === 'html' ? '' : ' · npm install ' + packageName)
   // Keep user text inside the JS string, even in an inline script.
-  const message = JSON.stringify(options.message).replaceAll('<', '\\u003c')
-  code.textContent = example.render(`{
-    variant: "${options.variant}",
-    message: ${message},
-    gesture: "${options.gesture}",
-    skinTone: "${options.skinTone}"
-  }`)
+  const lines = Object.entries(options)
+    .filter(([, value]) => value !== undefined)
+    .map(([name, value]) => `    ${name}: ${JSON.stringify(value).replaceAll('<', '\\u003c')}`)
+  code.textContent = example.render(`{\n${lines.join(',\n')}\n  }`)
   clearTimeout(resetCopy)
   copy.textContent = 'コードをコピー'
 }
@@ -130,16 +127,75 @@ copy.onclick = async () => {
   resetCopy = setTimeout(() => { copy.textContent = 'コードをコピー' }, 2500)
 }
 
+const defaults = {
+  default: { color: '#192e25' },
+  bubble: { color: '#192e25', backgroundColor: '#ffffff' },
+  pop: { color: '#192e25', backgroundColor: '#c7f49d' },
+  reaction: { color: '#192e25', backgroundColor: '#ffffff' },
+  sticker: { color: '#352448', backgroundColor: '#d6c2ff' },
+  floating: { color: '#ffffff', backgroundColor: '#284b41' },
+}
+const size = document.querySelector('#size')
+const custom = new Map()
+const colors = ['color', 'backgroundColor']
+
+function restore() {
+  const saved = custom.get(design.value) ?? {}
+  size.value = saved.size ?? 100
+  for (const name of colors) {
+    const value = saved[name] ?? defaults[design.value][name]
+    document.getElementById(name).value = value ?? '#ffffff'
+    document.getElementById(name + 'Hex').value = value ?? ''
+  }
+}
+
+for (const name of colors) {
+  const picker = document.getElementById(name)
+  const hex = document.getElementById(name + 'Hex')
+  picker.oninput = () => { hex.value = picker.value }
+  hex.oninput = () => {
+    if (hex.value && hex.validity.valid) picker.value = hex.value
+  }
+  hex.onchange = () => {
+    if (!hex.validity.valid || !hex.value) restore()
+  }
+}
+
+design.oninput = restore
+document.querySelector('#reset').onclick = () => {
+  custom.delete(design.value)
+  restore()
+  update()
+}
+
 function update() {
+  const saved = custom.get(design.value) ?? {}
+  saved.size = size.valueAsNumber
+  for (const name of colors) {
+    const hex = document.getElementById(name + 'Hex')
+    if (!hex.validity.valid) continue
+    const value = hex.value.toLowerCase()
+    saved[name] = value && value !== defaults[design.value][name] ? value : undefined
+  }
+  custom.set(design.value, saved)
+  document.querySelector('output').value = saved.size + '%'
+
   options = {
     variant: design.value,
     message: document.querySelector('#message').value,
     gesture: select.value,
     skinTone: document.querySelector('input[name=tone]:checked').value,
+    ...saved,
   }
   preview.update(options)
+  if (options.variant === 'floating') {
+    const label = document.querySelector('#preview .wh-label')
+    const space = label.getBoundingClientRect().height + 24 * saved.size / 100
+    document.querySelector('#preview').style.setProperty('--tooltip-space', space + 'px')
+  }
   showCode()
 }
 
 document.querySelector('aside').addEventListener('input', update)
+restore()
 update()
