@@ -1,5 +1,8 @@
 # wave-hands-modal 👋
 
+[![npm バージョン](https://img.shields.io/npm/v/@akito_tsukahara/wave-hands-modal?logo=npm&logoColor=white)](https://www.npmjs.com/package/@akito_tsukahara/wave-hands-modal)
+[![npm 累計ダウンロード数](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FAkitoTsukahara%2Fwave-hands-modal%2Fbadge-data%2Fdownloads.json)](https://github.com/AkitoTsukahara/wave-hands-modal/actions/workflows/downloads.yml)
+
 クリック、ホバー、自動再生で手を振る小さなボタンです。Vue 3、React 18 / 19、Svelte 5、素の HTML で使えます。CSS の読み込みは不要です。
 
 [デモでデザイン、メッセージ、再生方法を試す](https://akitotsukahara.github.io/wave-hands-modal/)

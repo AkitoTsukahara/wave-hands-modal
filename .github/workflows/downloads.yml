@@ -1,0 +1,55 @@
+name: Update npm downloads badge
+
+on:
+  schedule:
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  downloads:
+    if: github.repository == 'AkitoTsukahara/wave-hands-modal' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sum complete UTC days since first publication
+        shell: python
+        run: |
+          import json
+          import subprocess
+          from datetime import datetime, timedelta, timezone
+
+          # npm truncates long date ranges. Reject incomplete responses.
+          package = "@akito_tsukahara%2Fwave-hands-modal"
+          start = "2022-06-27"
+          yesterday = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+          total = 0
+          for year in range(2022, int(yesterday[:4]) + 1):
+              end = min(f"{year}-12-31", yesterday)
+              url = f"https://api.npmjs.org/downloads/point/{start}:{end}/{package}"
+              data = json.loads(subprocess.check_output(["curl", "-fsSL", "--retry", "3", url]))
+              count = data["downloads"]
+              if data["start"] != start or data["end"] != end or type(count) is not int or count < 0:
+                  raise ValueError(f"Invalid npm statistics for {start} to {end}")
+              print(start, end, count)
+              total += count
+              start = f"{year + 1}-01-01"
+
+          with open("downloads.json", "w") as output:
+              json.dump({"schemaVersion": 1, "label": "total downloads",
+                         "message": f"{total:,}", "color": "brightgreen"}, output)
+              output.write("\n")
+
+      - name: Update the badge data branch only when the count changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          path="repos/$GITHUB_REPOSITORY/contents/downloads.json"
+          current=$(gh api "$path?ref=badge-data")
+          sha=$(jq -r .sha <<< "$current")
+          if [[ "$sha" != "$(git hash-object downloads.json)" ]]; then
+            gh api --method PUT "$path" -f branch=badge-data -f sha="$sha" \
+              -f message="Update npm download total" -f content="$(base64 -w0 downloads.json)"
+          fi
