@@ -22,13 +22,15 @@ export function mountWaveHands(target, options = {}) {
   let unbind
   let destroyed = false
 
-  function render(action, auto) {
-    if (action) button.dataset.active = action
+  function render({ active, text, gesture }, manual) {
+    message.textContent = text ?? settings.message
+    button.setAttribute('aria-label', message.textContent || 'Wave')
+    if (active) button.dataset.active = active
     else delete button.dataset.active
-    if (action && !auto && settings.variant === 'reaction') {
+    if (manual && settings.variant === 'reaction') {
       counter.textContent = String(Number(counter.textContent) + 1)
     }
-    icon.textContent = hand(action ?? settings.gesture, settings.skinTone)
+    icon.textContent = hand(active ?? gesture ?? settings.gesture, settings.skinTone)
   }
 
   function update(next) {
@@ -41,8 +43,6 @@ export function mountWaveHands(target, options = {}) {
     button.dataset.variant = variantName(settings.variant)
     if (settings.variant === 'reaction') button.append(counter)
     else counter.remove()
-    message.textContent = settings.message
-    button.setAttribute('aria-label', settings.message || 'Wave')
     unbind = bindPlayback(icon, settings, render)
   }
 

@@ -32,8 +32,19 @@ export function hand(gesture, skinTone) {
   return emoji + (modifier || (emoji === '✌' ? '\uFE0F' : ''))
 }
 
+// A list applies to every gesture. A map uses the actual gesture drawn for this play.
+export function pickMessage(messages, action, previous) {
+  const entry = Array.isArray(messages) ? messages : messages?.[action]
+  const values = Array.isArray(entry) ? entry : [entry]
+  const choices = values.filter(value => typeof value === 'string' && value.trim())
+  if (!choices.length) return undefined
+  const fresh = choices.filter(value => value !== previous)
+  if (!fresh.length) return previous
+  return fresh.length === 1 ? fresh[0] : fresh[Math.floor(Math.random() * fresh.length)]
+}
+
 // Each mounted button owns its listeners, animations and next scheduled play.
-export function bindPlayback(icon, { gesture, trigger, speed, interval }, setActive) {
+export function bindPlayback(icon, { gesture, trigger, speed, interval, messages }, render) {
   const button = icon.parentElement
   const doc = icon.ownerDocument
   const reduced = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)')
@@ -43,6 +54,7 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval }, setAct
   let bubble
   let timer
   let automatic = false
+  let selection = {}
 
   function schedule(wait) {
     clearTimeout(timer)
@@ -61,7 +73,8 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval }, setAct
 
   function finish() {
     stop()
-    setActive(null)
+    // Keep the last caption and matching hand readable between plays.
+    render(selection)
     schedule(delay)
   }
 
@@ -84,7 +97,9 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval }, setAct
       )
     }
     animation.onfinish = animation.oncancel = finish
-    setActive(action, auto)
+    const text = pickMessage(messages, action, button.querySelector('.wh-label').textContent)
+    selection = text === undefined ? {} : { text, gesture: action }
+    render({ ...selection, active: action }, !auto)
   }
 
   function manual() { start(false) }
@@ -96,7 +111,7 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval }, setAct
     schedule(0)
   }
 
-  setActive(null)
+  render(selection)
   button.addEventListener('click', manual)
   if (trigger === 'hover') button.addEventListener('pointerenter', hover)
   if (trigger === 'auto') {

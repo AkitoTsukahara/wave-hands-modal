@@ -9,6 +9,47 @@ const select = document.querySelector('#gesture')
 const names = ['手を振る', 'すばやく振る', '弾む', 'ハイタッチ', 'ピース', 'ランダム']
 gestures.forEach((value, i) => select.add(new Option(names[i], value)))
 
+const messageMode = document.querySelector('#messageMode')
+const byGesture = document.querySelector('#byGesture')
+const mixGestures = document.querySelector('#mixGestures')
+mixGestures.onclick = () => {
+  select.value = 'random'
+  update()
+}
+const greetings = ['こんにちは！', 'やっほー！', 'わーい！', 'ハイタッチ！', 'ピース！']
+gestures.filter(name => name !== 'random').forEach((name, i) => {
+  const label = document.createElement('label')
+  label.textContent = names[i]
+  const field = document.createElement('textarea')
+  field.name = name
+  field.rows = 1
+  field.value = greetings[i]
+  label.append(field)
+  byGesture.append(label)
+})
+
+function candidates(field) {
+  return field.value.split('\n').map(line => line.trim()).filter(Boolean)
+}
+
+function readMessages() {
+  const mode = messageMode.value
+  document.querySelector('#messageTitle').textContent = mode === 'fixed' ? 'メッセージ' : '初期メッセージ'
+  document.querySelector('#messageHelp').hidden = mode === 'fixed'
+  document.querySelector('#listField').hidden = mode !== 'random'
+  byGesture.hidden = mode !== 'gesture'
+  mixGestures.hidden = mode !== 'gesture' || select.value === 'random'
+  if (mode === 'random') return candidates(document.querySelector('#messageList'))
+  if (mode === 'gesture') {
+    const messages = {}
+    for (const field of byGesture.querySelectorAll('textarea')) {
+      const lines = candidates(field)
+      if (lines.length) messages[field.name] = lines.length === 1 ? lines[0] : lines
+    }
+    return messages
+  }
+}
+
 for (const tone of tones) {
   const label = document.createElement('label')
   const radio = document.createElement('input')
@@ -30,7 +71,7 @@ const examples = {
     hint: 'index.html · CDN から読み込むためインストール不要',
     render: props => `<div id="hello"></div>
 <script type="module">
-  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.5.0/dist/vanilla.mjs'
+  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.6.0/dist/vanilla.mjs'
 
   mountWaveHands(document.querySelector('#hello'), ${props})
 </script>`,
@@ -84,7 +125,7 @@ function showCode() {
   // Keep user text inside the JS string, even in an inline script.
   const lines = Object.entries(options)
     .filter(([, value]) => value !== undefined)
-    .map(([name, value]) => `    ${name}: ${JSON.stringify(value).replaceAll('<', '\\u003c')}`)
+    .map(([name, value]) => `    ${name}: ${JSON.stringify(value, null, 2).replaceAll('\n', '\n    ').replaceAll('<', '\\u003c')}`)
   code.textContent = example.render(`{\n${lines.join(',\n')}\n  }`)
   clearTimeout(resetCopy)
   copy.textContent = 'コードをコピー'
@@ -206,6 +247,7 @@ function update() {
   options = {
     variant: design.value,
     message: document.querySelector('#message').value,
+    messages: readMessages(),
     gesture: select.value,
     trigger: trigger.value,
     speed: speed.valueAsNumber,
@@ -215,13 +257,16 @@ function update() {
   }
   updatePlayback()
   preview.update(paused ? { ...options, trigger: 'click' } : options)
-  if (options.variant === 'floating') {
-    const label = document.querySelector('#preview .wh-label')
-    const space = label.getBoundingClientRect().height + 24 * saved.size / 100
-    document.querySelector('#preview').style.setProperty('--tooltip-space', space + 'px')
-  }
   showCode()
 }
+
+// The floating label can wrap differently after each play.
+const previewLabel = document.querySelector('#preview .wh-label')
+new ResizeObserver(() => {
+  if (options.variant !== 'floating') return
+  const space = previewLabel.getBoundingClientRect().height + 24 * options.size / 100
+  document.querySelector('#preview').style.setProperty('--tooltip-space', space + 'px')
+}).observe(previewLabel)
 
 trigger.oninput = () => { paused = false }
 pause.onclick = () => {

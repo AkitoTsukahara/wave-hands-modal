@@ -5,7 +5,15 @@ import { createRequire } from 'node:module'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { compile } from 'svelte/compiler'
-import { gestures, hand } from '../dist/gestures.mjs'
+import { gestures, hand, pickMessage } from '../dist/gestures.mjs'
+
+test('message pools skip blanks and avoid immediate repeats', () => {
+  assert.equal(pickMessage(['Hi', 'Hi', 'Hey'], 'wave', 'Hi'), 'Hey')
+  assert.equal(pickMessage({ wave: ['Hi', 'Hey'] }, 'wave', 'Hey'), 'Hi')
+  assert.equal(pickMessage({ peace: 'OK' }, 'peace', 'OK'), 'OK')
+  assert.equal(pickMessage({ peace: 'OK' }, 'bounce'), undefined)
+  assert.equal(pickMessage([' ', null], 'quick'), undefined)
+})
 
 test('tones, emoji presentation and unknown options', () => {
   const tones = ['default', 'light', 'medium-light', 'medium', 'medium-dark', 'dark']

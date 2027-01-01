@@ -3,26 +3,27 @@ import { bindPlayback, hand } from './gestures.mjs'
 import { appearance, mountStyles, variantName } from './variants.mjs'
 
 export function WaveHands({
-  trigger, speed, interval, message = 'Hello there!', gesture, skinTone, variant, color, backgroundColor, size,
+  trigger, speed, interval, message = 'Hello there!', messages, gesture, skinTone, variant, color, backgroundColor, size,
 }) {
-  const [active, setActive] = useState(null)
+  const [frame, setFrame] = useState({})
+  const label = frame.text ?? message
   const [count, setCount] = useState(0)
   const icon = useRef(null)
 
-  useEffect(() => bindPlayback(icon.current, { gesture, trigger, speed, interval }, (action, auto) => {
-    if (action && !auto && variant === 'reaction') setCount(value => value + 1)
-    setActive(action)
-  }), [gesture, trigger, speed, interval, variant])
+  useEffect(() => bindPlayback(icon.current, { gesture, trigger, speed, interval, messages }, (next, manual) => {
+    if (manual && variant === 'reaction') setCount(value => value + 1)
+    setFrame(next)
+  }), [gesture, trigger, speed, interval, variant, messages])
 
   return createElement('button', {
-    type: 'button', ref: mountStyles, className: 'wh', 'aria-label': message || 'Wave',
+    type: 'button', ref: mountStyles, className: 'wh', 'aria-label': label || 'Wave',
     style: appearance({ color, backgroundColor, size }),
-    'data-variant': variantName(variant), 'data-active': active,
+    'data-variant': variantName(variant), 'data-active': frame.active,
   },
-  createElement('span', { className: 'wh-label' }, message),
+  createElement('span', { className: 'wh-label' }, label),
   createElement('span', {
     className: 'wh-icon', ref: icon, 'aria-hidden': true,
-  }, hand(active ?? gesture, skinTone)),
+  }, hand(frame.active ?? frame.gesture ?? gesture, skinTone)),
   variant === 'reaction' && createElement('span', {
     className: 'wh-count', 'aria-live': 'polite',
   }, count))

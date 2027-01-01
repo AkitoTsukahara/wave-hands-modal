@@ -18,7 +18,15 @@
     section:has(.custom:focus-within) #preview [data-variant=floating] .wh-label { visibility:visible }
     #preview button { max-width:100% }
     aside { min-width:0; padding:28px; display:grid; gap:18px }
-    input,select { width:100%; padding:12px; border-radius:10px; border:1px solid #bac3b8; background:white; font:inherit; color:inherit }
+    input,select,textarea { width:100%; padding:12px; border-radius:10px; border:1px solid #bac3b8; background:white; font:inherit; color:inherit }
+    textarea { resize:vertical; line-height:1.5 }
+    #messageFields { display:grid; gap:10px }
+    #messageFields [hidden] { display:none }
+    #messageFields small { color:#486153; line-height:1.5 }
+    #mixGestures { justify-self:start; padding:5px 0; background:none; border:0; color:#166049; font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer }
+    #byGesture { display:grid; gap:7px }
+    #byGesture label { align-items:center; grid-template-columns:100px minmax(0,1fr); font-size:13px }
+    #byGesture textarea { padding:8px }
     label,legend { font-weight:600; font-size:14px }
     label { display:grid; gap:8px }
     fieldset { border:none; padding:0; margin:0; min-width:0 }
@@ -106,8 +114,25 @@
       </div>
       <aside>
         <label>デザイン<select id="variant"></select></label>
-        <label>メッセージ<input id="message" value="Hello there!" maxlength="32"></label>
         <label>ジェスチャー<select id="gesture"></select></label>
+        <div id="messageFields">
+          <label>メッセージの表示方法
+            <select id="messageMode">
+              <option value="fixed">固定</option>
+              <option value="random">再生ごとにランダム</option>
+              <option value="gesture">ジェスチャーに合わせる</option>
+            </select>
+          </label>
+          <label><span id="messageTitle">メッセージ</span><input id="message" value="Hello there!" maxlength="32"></label>
+          <small id="messageHelp" hidden>1行に1件ずつ入力。空欄の場合は初期メッセージを表示します。</small>
+          <label id="listField" hidden>メッセージ候補
+            <textarea id="messageList" rows="3">こんにちは！
+また会えたね！
+今日もおつかれさま！</textarea>
+          </label>
+          <button type="button" id="mixGestures" hidden>ジェスチャーもランダムにする</button>
+          <div id="byGesture" hidden></div>
+        </div>
         <fieldset><legend>肌の色</legend><div id="tones"></div></fieldset>
         <div class="custom">
           <div class="line"><strong>配色とサイズ</strong><button id="reset" type="button">初期値に戻す</button></div>

@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, watchPostEffect } from 'vue'
+import { computed, defineComponent, h, ref, watchPostEffect } from 'vue'
 import { bindPlayback, hand } from './gestures.mjs'
 import { appearance, mountStyles, variantName } from './variants.mjs'
 
@@ -6,6 +6,7 @@ export const WaveHands = defineComponent({
   name: 'wave-hands',
   props: {
     message: { type: String, default: 'Hello there!' },
+    messages: [Array, Object],
     gesture: String,
     trigger: String,
     speed: Number,
@@ -17,24 +18,25 @@ export const WaveHands = defineComponent({
     size: Number,
   },
   setup(props) {
-    const active = ref(null)
+    const frame = ref({})
+    const label = computed(() => frame.value.text ?? props.message)
     const count = ref(0)
     const icon = ref(null)
     watchPostEffect(onCleanup => {
       if (!icon.value) return
-      onCleanup(bindPlayback(icon.value, props, (action, auto) => {
-        if (action && !auto && props.variant === 'reaction') count.value++
-        active.value = action
+      onCleanup(bindPlayback(icon.value, props, (next, manual) => {
+        if (manual && props.variant === 'reaction') count.value++
+        frame.value = next
       }))
     })
     return () => h('button', {
       type: 'button', class: 'message wh', ref: mountStyles, style: appearance(props),
-      'data-variant': variantName(props.variant), 'data-active': active.value,
-      'aria-label': props.message || 'Wave',
+      'data-variant': variantName(props.variant), 'data-active': frame.value.active,
+      'aria-label': label.value || 'Wave',
     }, [
-      h('span', { class: 'wh-label' }, props.message),
+      h('span', { class: 'wh-label' }, label.value),
       h('span', { class: 'hand wh-icon', ref: icon, 'aria-hidden': true },
-        hand(active.value ?? props.gesture, props.skinTone)),
+        hand(frame.value.active ?? frame.value.gesture ?? props.gesture, props.skinTone)),
       props.variant === 'reaction' && h('span', { class: 'wh-count', 'aria-live': 'polite' }, count.value),
     ])
   },

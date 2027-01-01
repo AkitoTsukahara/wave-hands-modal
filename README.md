@@ -2,7 +2,7 @@
 
 クリック、ホバー、自動再生で手を振る小さなボタンです。Vue 3、React 18 / 19、Svelte 5、素の HTML で使えます。CSS の読み込みは不要です。
 
-[デモでデザインや再生方法を試す](https://akitotsukahara.github.io/wave-hands-modal/)
+[デモでデザイン、メッセージ、再生方法を試す](https://akitotsukahara.github.io/wave-hands-modal/)
 
 ```sh
 npm install @akito_tsukahara/wave-hands-modal
@@ -19,6 +19,7 @@ npm install @akito_tsukahara/wave-hands-modal
 | `color` | デザインごとの文字色 | `#RRGGBB` または `#RGB` |
 | `size` | `100` | ボタン全体の倍率をパーセント単位の数値で指定（75〜150） |
 | `message` | `Hello there!` | ボタンのテキスト。空文字で絵文字のみ |
+| `messages` | 未指定 | メッセージ候補の配列、またはジェスチャー別の設定（0.6.0 以降） |
 | `trigger` | `click` | `click` クリック、`hover` ホバー、`auto` 自動再生 |
 | `speed` | `1` | アニメーションの速度（0.5〜2 倍） |
 | `interval` | `3000` | 自動再生で次の動きまで待つ時間（ミリ秒、最短 500） |
@@ -28,6 +29,38 @@ npm install @akito_tsukahara/wave-hands-modal
 `skinTone` の `light` から `dark` までの5つの設定値は、[Unicode の公式一覧にある肌の色の英語表記](https://www.unicode.org/emoji/charts/full-emoji-modifiers.html)に準拠しています。このライブラリでは、`default` を指定すると[肌の色の修飾子](https://www.unicode.org/reports/tr51/#Diversity)を付けずに絵文字（👋）を表示します。
 
 再生中の追加クリックは無視します。端末で「視差効果を減らす」などの設定が有効な場合は、短いフェードに切り替わります。絵文字の見た目は端末によって異なります。
+
+## メッセージの切り替え（0.6.0 以降）
+
+`message` だけを指定すると、これまでどおり固定の文を表示します。`messages` に配列を渡すと、クリック、ホバー、自動再生のたびに候補から1件を選びます。
+
+```js
+const options = {
+  message: 'ようこそ！',
+  messages: ['こんにちは！', 'また会えたね！', '今日もおつかれさま！'],
+}
+```
+
+ジェスチャーに合わせたい場合は、動きの名前ごとに文を指定します。例えば次の設定では、ハイタッチのときだけ2つの候補から選びます。
+
+```js
+const options = {
+  variant: 'bubble',
+  gesture: 'random',
+  message: 'ようこそ！',
+  messages: {
+    wave: 'こんにちは！',
+    quick: 'やっほー！',
+    bounce: 'わーい！',
+    'high-five': ['ハイタッチ！', 'やったね！'],
+    peace: 'ピース！',
+  },
+}
+```
+
+初回の再生前と、選ばれた動きに候補がない場合は `message` を表示します。空白だけの候補は無視し、別の候補があれば直前と同じ文を避けます。選んだ文と手は再生後も次の動きまで保持します。
+
+デモでは各欄に1行ずつ候補を入力できます。下のコード例を使うときは、Vue では `:messages="options.messages"`、React と Svelte では `messages={options.messages}` を指定できます。HTML では `mountWaveHands` の第2引数に `options` を渡します。
 
 ## アニメーション（0.5.0 以降）
 
@@ -118,6 +151,7 @@ export default function App() {
     color: '#472606',
     size: 125,
     message: 'Hi!',
+    messages: ['こんにちは！', 'やっほー！'],
     gesture: 'bounce',
     trigger: 'auto',
     speed: 1.5,
