@@ -2,6 +2,8 @@
 
 クリック、タップ、Enter、Space で手を振る小さなボタンです。Vue 3、React 18 / 19、Svelte 5、素の HTML で使えます。CSS の読み込みは不要です。
 
+[デモでジェスチャーと肌の色を試す](https://akitotsukahara.github.io/wave-hands-modal/)
+
 ```sh
 npm install @akito_tsukahara/wave-hands-modal
 ```
@@ -81,6 +83,10 @@ export default function App() {
 ```
 
 バンドラーを使う場合は `@akito_tsukahara/wave-hands-modal/vanilla` からインポートできます。Web Animations API に対応したブラウザが必要です。
+
+## フィードバック
+
+不具合の報告や機能の提案は [Issues](https://github.com/AkitoTsukahara/wave-hands-modal/issues/new) で受け付けています。外部からのプルリクエストは受け付けていません。
 
 ## 開発
 
