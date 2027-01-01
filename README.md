@@ -19,6 +19,7 @@ npm install @akito_tsukahara/wave-hands-modal
 | `color` | デザインごとの文字色 | `#RRGGBB` または `#RGB` |
 | `size` | `100` | ボタン全体の倍率をパーセント単位の数値で指定（75〜150） |
 | `message` | `Hello there!` | ボタンのテキスト。空文字で絵文字のみ |
+| `sequence` | 未指定 | ジェスチャーとメッセージを再生順に並べた配列（0.7.0 以降） |
 | `messages` | 未指定 | メッセージ候補の配列、またはジェスチャー別の設定（0.6.0 以降） |
 | `trigger` | `click` | `click` クリック、`hover` ホバー、`auto` 自動再生 |
 | `speed` | `1` | アニメーションの速度（0.5〜2 倍） |
@@ -29,6 +30,29 @@ npm install @akito_tsukahara/wave-hands-modal
 `skinTone` の `light` から `dark` までの5つの設定値は、[Unicode の公式一覧にある肌の色の英語表記](https://www.unicode.org/emoji/charts/full-emoji-modifiers.html)に準拠しています。このライブラリでは、`default` を指定すると[肌の色の修飾子](https://www.unicode.org/reports/tr51/#Diversity)を付けずに絵文字（👋）を表示します。
 
 再生中の追加クリックは無視します。端末で「視差効果を減らす」などの設定が有効な場合は、短いフェードに切り替わります。絵文字の見た目は端末によって異なります。
+
+## 設定した順番で再生（0.7.0 以降）
+
+`sequence` にジェスチャーとメッセージの組を指定すると、再生するたびに1組ずつ進み、最後の次は先頭に戻ります。クリック、ホバー、自動再生のすべてで使えます。
+
+```js
+const options = {
+  variant: 'bubble',
+  trigger: 'auto',
+  interval: 1500,
+  sequence: [
+    { gesture: 'wave', message: 'こんにちは！' },
+    { gesture: 'high-five', message: 'ハイタッチ！' },
+    { gesture: 'peace', message: 'またね！' },
+  ],
+}
+```
+
+各ステップの `gesture` は `wave`、`quick`、`bounce`、`high-five`、`peace` から選びます。ステップの `message` を省略すると共通の `message` を使い、空文字を指定すると絵文字だけを表示します。
+
+有効なステップがある場合は `sequence` を `gesture` と `messages` より優先します。無効なジェスチャーはスキップします。リストの内容や順番を変更すると先頭から再生します。再生中の連打では順番は進みません。
+
+[デモ](https://akitotsukahara.github.io/wave-hands-modal/)の「ジェスチャーとメッセージ」で「設定した順番で再生」を選ぶと、ステップの追加・並べ替え・削除ができます。
 
 ## メッセージの切り替え（0.6.0 以降）
 

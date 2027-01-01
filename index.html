@@ -21,9 +21,25 @@
     input,select,textarea { width:100%; padding:12px; border-radius:10px; border:1px solid #bac3b8; background:white; font:inherit; color:inherit }
     textarea { resize:vertical; line-height:1.5 }
     #messageFields { display:grid; gap:10px }
-    #messageFields [hidden] { display:none }
+    aside [hidden] { display:none !important }
     #messageFields small { color:#486153; line-height:1.5 }
     #mixGestures { justify-self:start; padding:5px 0; background:none; border:0; color:#166049; font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer }
+    #sequence { display:grid; gap:10px; min-width:0 }
+    #steps { display:grid; gap:10px; margin:0; padding:0; list-style:none }
+    #steps li { display:grid; gap:6px; padding:10px; background:#f5f8f2; border-radius:12px }
+    #steps .line { gap:4px }
+    #steps input,#steps select { min-width:0; padding:8px; font-size:14px }
+    #steps select { flex:1 }
+    #steps b { min-width:18px; font-size:14px; color:#166049 }
+    #sequence button { border:1px solid #bac3b8; background:white; color:#166049; border-radius:8px; padding:8px; cursor:pointer; font-weight:600 }
+    #steps button { padding:7px; min-height:34px; min-width:32px }
+    #sequence button:disabled { opacity:.4; cursor:default }
+    #sequence #addStep { background:#166049; color:white; padding:10px }
+    @media(max-width:375px), (min-width:721px) and (max-width:850px) {
+      #steps .line { display:grid; grid-template-columns:auto repeat(3,1fr) }
+      #steps select { grid-column:2/-1 }
+      #steps [data-move=up] { grid-column:2 }
+    }
     #byGesture { display:grid; gap:7px }
     #byGesture label { align-items:center; grid-template-columns:100px minmax(0,1fr); font-size:13px }
     #byGesture textarea { padding:8px }
@@ -114,13 +130,14 @@
       </div>
       <aside>
         <label>デザイン<select id="variant"></select></label>
-        <label>ジェスチャー<select id="gesture"></select></label>
+        <label id="singleGesture">ジェスチャー<select id="gesture"></select></label>
         <div id="messageFields">
-          <label>メッセージの表示方法
+          <label>ジェスチャーとメッセージ
             <select id="messageMode">
               <option value="fixed">固定</option>
               <option value="random">再生ごとにランダム</option>
               <option value="gesture">ジェスチャーに合わせる</option>
+              <option value="sequence">設定した順番で再生</option>
             </select>
           </label>
           <label><span id="messageTitle">メッセージ</span><input id="message" value="Hello there!" maxlength="32"></label>
@@ -132,6 +149,23 @@
           </label>
           <button type="button" id="mixGestures" hidden>ジェスチャーもランダムにする</button>
           <div id="byGesture" hidden></div>
+          <div id="sequence" hidden>
+            <small>上から順に1組ずつ再生し、最後の次は先頭に戻ります。</small>
+            <ol id="steps"></ol>
+            <button id="addStep" type="button">＋ ステップを追加</button>
+          </div>
+          <template id="stepTemplate">
+            <li>
+              <div class="line">
+                <b></b>
+                <select></select>
+                <button type="button" data-move="up">↑</button>
+                <button type="button" data-move="down">↓</button>
+                <button type="button" data-move="remove">削除</button>
+              </div>
+              <input maxlength="32" placeholder="空欄で絵文字のみ">
+            </li>
+          </template>
         </div>
         <fieldset><legend>肌の色</legend><div id="tones"></div></fieldset>
         <div class="custom">

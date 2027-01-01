@@ -43,8 +43,30 @@ export function pickMessage(messages, action, previous) {
   return fresh.length === 1 ? fresh[0] : fresh[Math.floor(Math.random() * fresh.length)]
 }
 
+// Preserve the current step when a framework rebinds the same list or playback is paused.
+const sequences = new WeakMap()
+
+function sequenceFor(icon, sequence) {
+  const steps = Array.isArray(sequence)
+    ? sequence.filter(step => step && Object.hasOwn(motions, step.gesture))
+      .map(({ gesture, message }) => ({ gesture, text: typeof message === 'string' ? message : undefined }))
+    : []
+  if (!steps.length) {
+    sequences.delete(icon)
+    return null
+  }
+  const previous = sequences.get(icon)
+  if (previous && previous.steps.length === steps.length &&
+      steps.every((step, i) => step.gesture === previous.steps[i].gesture && step.text === previous.steps[i].text)) {
+    return previous
+  }
+  const state = { steps, index: -1 }
+  sequences.set(icon, state)
+  return state
+}
+
 // Each mounted button owns its listeners, animations and next scheduled play.
-export function bindPlayback(icon, { gesture, trigger, speed, interval, messages }, render) {
+export function bindPlayback(icon, { gesture, trigger, speed, interval, messages, sequence }, render) {
   const button = icon.parentElement
   const doc = icon.ownerDocument
   const reduced = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)')
@@ -54,7 +76,8 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval, messages
   let bubble
   let timer
   let automatic = false
-  let selection = {}
+  const order = sequenceFor(icon, sequence)
+  let selection = order?.steps[order.index] ?? {}
 
   function schedule(wait) {
     clearTimeout(timer)
@@ -82,9 +105,11 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval, messages
     if (animation || (auto && (doc.hidden || reduced.matches))) return
     clearTimeout(timer)
     automatic = auto
-    const action = gesture === 'random'
+    if (order) order.index = (order.index + 1) % order.steps.length
+    const step = order?.steps[order.index]
+    const action = step?.gesture ?? (gesture === 'random'
       ? gestures[Math.floor(Math.random() * (gestures.length - 1))]
-      : Object.hasOwn(motions, gesture) ? gesture : 'wave'
+      : Object.hasOwn(motions, gesture) ? gesture : 'wave')
     const { frames, duration } = motions[action]
     animation = icon.animate(
       reduced.matches ? [{ opacity: 0.55 }, { opacity: 1 }] :
@@ -97,8 +122,12 @@ export function bindPlayback(icon, { gesture, trigger, speed, interval, messages
       )
     }
     animation.onfinish = animation.oncancel = finish
-    const text = pickMessage(messages, action, button.querySelector('.wh-label').textContent)
-    selection = text === undefined ? {} : { text, gesture: action }
+    if (step) {
+      selection = step
+    } else {
+      const text = pickMessage(messages, action, button.querySelector('.wh-label').textContent)
+      selection = text === undefined ? {} : { text, gesture: action }
+    }
     render({ ...selection, active: action }, !auto)
   }
 

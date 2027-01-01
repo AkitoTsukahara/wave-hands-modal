@@ -28,6 +28,70 @@ gestures.filter(name => name !== 'random').forEach((name, i) => {
   byGesture.append(label)
 })
 
+const steps = document.querySelector('#steps')
+function addStep(gesture, message) {
+  const row = document.querySelector('#stepTemplate').content.firstElementChild.cloneNode(true)
+  const menu = row.querySelector('select')
+  gestures.forEach((value, i) => {
+    if (value !== 'random') menu.add(new Option(names[i], value))
+  })
+  menu.value = gesture
+  row.querySelector('input').value = message
+  steps.append(row)
+  return row
+}
+
+function numberSteps() {
+  Array.from(steps.children).forEach((row, index) => {
+    const prefix = (index + 1) + '番目の'
+    row.querySelector('b').textContent = index + 1
+    row.querySelector('select').setAttribute('aria-label', prefix + 'ジェスチャー')
+    row.querySelector('input').setAttribute('aria-label', prefix + 'メッセージ')
+    const labels = { up: '上に移動', down: '下に移動', remove: '削除' }
+    for (const control of row.querySelectorAll('button')) {
+      const move = control.dataset.move
+      control.setAttribute('aria-label', prefix + 'ステップを' + labels[move])
+      control.disabled = move === 'up' ? index === 0 :
+        move === 'down' ? index === steps.children.length - 1 : steps.children.length === 1
+    }
+  })
+}
+
+addStep('wave', 'こんにちは！')
+addStep('high-five', 'ハイタッチ！')
+addStep('peace', 'またね！')
+numberSteps()
+
+document.querySelector('#addStep').onclick = () => {
+  const row = addStep('bounce', 'わーい！')
+  numberSteps()
+  row.querySelector('input').select()
+  update()
+}
+steps.onclick = event => {
+  const control = event.target.closest('button')
+  if (!control) return
+  const row = control.closest('li')
+  const move = control.dataset.move
+  const neighbor = row.nextElementSibling || row.previousElementSibling
+  if (move === 'up') row.previousElementSibling.before(row)
+  if (move === 'down') row.nextElementSibling.after(row)
+  if (move === 'remove') row.remove()
+  numberSteps()
+  if (move === 'remove') neighbor.querySelector('select').focus()
+  else if (control.disabled) row.querySelector('select').focus()
+  else control.focus()
+  update()
+}
+
+function readSequence() {
+  if (messageMode.value !== 'sequence') return undefined
+  return Array.from(steps.children, row => ({
+    gesture: row.querySelector('select').value,
+    message: row.querySelector('input').value,
+  }))
+}
+
 function candidates(field) {
   return field.value.split('\n').map(line => line.trim()).filter(Boolean)
 }
@@ -35,7 +99,9 @@ function candidates(field) {
 function readMessages() {
   const mode = messageMode.value
   document.querySelector('#messageTitle').textContent = mode === 'fixed' ? 'メッセージ' : '初期メッセージ'
-  document.querySelector('#messageHelp').hidden = mode === 'fixed'
+  document.querySelector('#singleGesture').hidden = mode === 'sequence'
+  document.querySelector('#sequence').hidden = mode !== 'sequence'
+  document.querySelector('#messageHelp').hidden = mode === 'fixed' || mode === 'sequence'
   document.querySelector('#listField').hidden = mode !== 'random'
   byGesture.hidden = mode !== 'gesture'
   mixGestures.hidden = mode !== 'gesture' || select.value === 'random'
@@ -71,7 +137,7 @@ const examples = {
     hint: 'index.html · CDN から読み込むためインストール不要',
     render: props => `<div id="hello"></div>
 <script type="module">
-  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.6.0/dist/vanilla.mjs'
+  import { mountWaveHands } from 'https://cdn.jsdelivr.net/npm/${packageName}@0.7.0/dist/vanilla.mjs'
 
   mountWaveHands(document.querySelector('#hello'), ${props})
 </script>`,
@@ -248,7 +314,8 @@ function update() {
     variant: design.value,
     message: document.querySelector('#message').value,
     messages: readMessages(),
-    gesture: select.value,
+    sequence: readSequence(),
+    gesture: messageMode.value === 'sequence' ? undefined : select.value,
     trigger: trigger.value,
     speed: speed.valueAsNumber,
     interval: trigger.value === 'auto' ? interval.valueAsNumber : undefined,

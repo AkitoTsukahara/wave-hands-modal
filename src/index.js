@@ -7,6 +7,7 @@ export const WaveHands = defineComponent({
   props: {
     message: { type: String, default: 'Hello there!' },
     messages: [Array, Object],
+    sequence: Array,
     gesture: String,
     trigger: String,
     speed: Number,

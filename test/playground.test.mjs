@@ -66,6 +66,70 @@ test('copy and run all four playground examples', async t => {
   await page.waitForSelector('#preview [data-active]', { timeout: 2000 })
   await page.selectOption('#trigger', 'hover')
   assert.ok(await page.locator('#interval').isHidden())
+  const output = await runExamples(page, browser)
+  for (const button of await output.locator('button').all()) {
+    assert.equal(await button.textContent(), message + '✋🏾0')
+    assert.deepEqual(await button.evaluate(b => {
+      const style = getComputedStyle(b)
+      return [style.color, style.backgroundColor, style.zoom]
+    }), ['rgb(51, 34, 68)', 'rgb(255, 221, 238)', '1.5'])
+    assert.equal(await button.evaluate(b => getComputedStyle(b).borderRadius), '99px')
+    await button.hover()
+    assert.equal(await button.locator('.wh-icon').evaluate(icon =>
+      icon.getAnimations()[0].effect.getTiming().duration), 400)
+    assert.equal(await button.locator('.wh-label').textContent(), caption)
+    assert.equal(await button.getAttribute('aria-label'), caption)
+    await button.press('Enter')
+    assert.equal(await button.locator('.wh-count').textContent(), '1')
+  }
+  await output.waitForFunction(() => !document.querySelector('[data-active]'), null, { timeout: 2000 })
+  assert.deepEqual(await output.locator('.wh-label').allTextContents(), Array(4).fill(caption))
+})
+
+
+test('sequence editor and ordered playback across integrations', async t => {
+  const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  t.after(() => server.close())
+  await server.listen()
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] })
+  page.setDefaultTimeout(4000)
+  await page.goto(server.resolvedUrls.local[0])
+  assert.ok(await page.locator('#sequence').isHidden())
+  await page.selectOption('#messageMode', 'sequence')
+  assert.ok(await page.locator('#byGesture').isHidden())
+  assert.ok(await page.locator('#gesture').isHidden())
+  await page.click('#addStep')
+  assert.equal(await page.locator('#steps li').count(), 4)
+  await page.click('#steps li:last-child [data-move=up]')
+  await page.click('#steps li:first-child [data-move=down]')
+  await page.click('#steps li:last-child [data-move=remove]')
+  await page.selectOption('#steps li:last-child select', 'peace')
+  await page.fill('#steps li:last-child input', 'Bye </script>')
+  await page.press('#speed', 'End')
+  await page.selectOption('#trigger', 'auto')
+  await page.waitForSelector('#preview [data-active="high-five"]')
+  await page.click('#pause')
+  await page.click('#pause')
+  await page.waitForSelector('#preview [data-active="wave"]')
+  await page.selectOption('#trigger', 'click')
+  const output = await runExamples(page, browser)
+  const expected = [['high-five', 'ハイタッチ！'], ['wave', 'こんにちは！'], ['peace', 'Bye </script>']]
+  for (const [gesture, text] of [...expected, expected[0]]) {
+    await output.locator('button').evaluateAll(buttons => buttons.forEach(b => {
+      b.click()
+      b.click()
+    }))
+    await output.waitForFunction(name => document.querySelectorAll('[data-active="' + name + '"]').length === 4,
+      gesture, { timeout: 2000 })
+    assert.deepEqual(await output.locator('.wh-label').allTextContents(), Array(4).fill(text))
+    await output.evaluate(() => document.getAnimations().forEach(a => a.finish()))
+    await output.waitForFunction(() => !document.querySelector('[data-active]'), null, { timeout: 2000 })
+  }
+})
+
+async function runExamples(page, browser) {
   await page.locator('#html').focus()
   const snippets = {}
   for (const name of ['html', 'vue', 'react', 'svelte']) {
@@ -117,21 +181,5 @@ test('copy and run all four playground examples', async t => {
   })
   await output.addScriptTag({ content: bundle.outputFiles[0].text })
   await output.waitForFunction(() => document.querySelectorAll('button').length === 4, null, { timeout: 3000 })
-  for (const button of await output.locator('button').all()) {
-    assert.equal(await button.textContent(), message + '✋🏾0')
-    assert.deepEqual(await button.evaluate(b => {
-      const style = getComputedStyle(b)
-      return [style.color, style.backgroundColor, style.zoom]
-    }), ['rgb(51, 34, 68)', 'rgb(255, 221, 238)', '1.5'])
-    assert.equal(await button.evaluate(b => getComputedStyle(b).borderRadius), '99px')
-    await button.hover()
-    assert.equal(await button.locator('.wh-icon').evaluate(icon =>
-      icon.getAnimations()[0].effect.getTiming().duration), 400)
-    assert.equal(await button.locator('.wh-label').textContent(), caption)
-    assert.equal(await button.getAttribute('aria-label'), caption)
-    await button.press('Enter')
-    assert.equal(await button.locator('.wh-count').textContent(), '1')
-  }
-  await output.waitForFunction(() => !document.querySelector('[data-active]'), null, { timeout: 2000 })
-  assert.deepEqual(await output.locator('.wh-label').allTextContents(), Array(4).fill(caption))
-})
+  return output
+}
